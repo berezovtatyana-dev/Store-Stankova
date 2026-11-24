@@ -150,7 +150,7 @@ class MealSet(models.Model):
         multiplier = self.servings_per_day
         self.cached_price = (totals["total_price"] or Decimal("0")) * multiplier
         self.cached_calories = (totals["total_calories"] or 0) * multiplier
-        self.save(update_fields=["cached_price", "cached_calories", "update_at"])
+        self.save(update_fields=["cached_price", "cached_calories", "updated_at"])
 
 class MealSetItem(models.Model):
     """Позиция состава комплекта: блюдо + количество (+ день внутри рациона). """
@@ -207,4 +207,9 @@ def _mealsetitem_saved(sender, instance: MealSetItem, **kwargs) -> None:
 def _mealsetitem_deleted(sender, instance: MealSetItem, **kwargs) -> None:
     instance.meal_set.recalculate_totals()
 
-     
+@receiver(post_save, sender=Dish)
+def _dish_saved(sender, instance, **kwargs):
+    if kwargs.get("update_fields") and not ({"price", "calories"} & set(kwargs["update_fields"])):
+        return
+    for ms in MealSet.objects.filter(items__dish=instance).distinct():
+        ms.recalculate_totals()     
