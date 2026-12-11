@@ -111,11 +111,11 @@ class CustomMealSetSerializer(serializers.Serializer):
         return attrs
 
     @transaction.atomic
-    def create(self, validate_data):
-        items_data = validate_data.pop('items')
-        validate_data.pop('budget', None)
-        validate_data.pop('max_calories', None)
-        meal_set = MealSet.objects.create(**validate_data)
+    def create(self, validated_data):
+        items_data = validated_data.pop('items')
+        validated_data.pop('budget', None)
+        validated_data.pop('max_calories', None)
+        meal_set = MealSet.objects.create(**validated_data)
         for item in items_data:
             MealSetItem.objects.create(meal_set=meal_set, **item)
         meal_set.refresh_from_db()
@@ -124,4 +124,52 @@ class CustomMealSetSerializer(serializers.Serializer):
     def to_representation(self, instance):
         return MealSetSerializer(instance).items_data
                     
+# Автоподбор рациона
+class AutoBuildSerializer(serializers.Serializer):
+    budget = serializers.DecimalField(max_digits=10, decimal_places=2, required=False, allow_null=True)
+    target_calories = serializers.IntegerField(min_value=1, required=False, allow_null=True)
+    meals_count = serializers.IntegerField(min_value=1, max_value=10, default=3)
+    # set_type = serializers.ChoiceField(choices=MealSet.SetType.choices, default=MealSet.SetType.DAY) - позже доработать: при WEEK подбирать 7 блюд
 
+    def validate(self, attrs):
+        if attrs.get('budget') is None and attrs.get('target_calories') is None:
+            raise serializers.ValidationError('Укажите хотя бы одно ограничение: Сумма (budget) или Количество калорий (target_calories)')
+        return attrs
+
+    def build(self):
+        budget = self.validated_data.get('budget')
+        target_cal = self.validated_data.get('target_calories')
+        meals_count = self.validated_data['meals_count']
+
+        dishes = list(
+            Dish.objects.filter(is_active=True).select_related('category').order_by('-calories')
+        )
+        if not dishes:
+            raise serializers.ValidationError('Нет доступных блюд по вашему запросу')
+
+        selected = []
+        total_price = Decimal('0')
+        total_cal = 0
+
+        for dish in dishes:
+            if len(selected) >= meals_count:
+                break
+            if budget is not None and total_price + dish.price > budget:
+                continue
+            if target_cal is not None and total_cal + dish.calories > target_cal:
+                continue
+            selected.append(dish)
+            total_price += dish.price
+            total_cal += dish.calories
+
+        if len(selected) < meals_count:
+            raise serializers.ValidationError(
+                f'Не удалось подобрать {meals_count} блюд в заданных ограничениях. '
+                f'Подобрано: {len(selected)}.'
+            )
+        return {
+            'dishes': DishSerializer(selected, many=True).data,
+            'total_price': str(total_price),
+            'total_calories': total_cal,
+            'meals_count': len(selected),
+        }
