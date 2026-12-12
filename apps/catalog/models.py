@@ -5,7 +5,6 @@ from django.db import models
 from django.db.models import F, Sum
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
-from django.urls import reverse
 
 class Category(models.Model):
     name = models.CharField("Название", max_length=100)
@@ -29,6 +28,11 @@ class Dish(models.Model):
         READY = "ready", "Готово к употреблению"
         CHILLED = "chilled", "Охлажденная продукция"
         FROZEN = "frozen", "Замороженная продукция"
+
+    class SaleUnit(models.TextChoices):
+        PIECE = 'piece', 'шт'
+        KG = 'kg','кг'
+        PACK = 'pack', 'упаковка'
 
     name = models.CharField("Название", max_length=200)
     slug = models.SlugField("Слаг", max_length=200, unique=True)
@@ -59,6 +63,19 @@ class Dish(models.Model):
         choices=Kind.choices,
         default=Kind.READY,
     )
+    sale_unit = models.CharField(
+        'Единица продажи',
+        max_length=10,
+        choices=SaleUnit.choices,
+        default=SaleUnit.PIECE,
+    )
+    pack_size = models.PositiveIntegerField(
+        'Размер упаковки, г',
+        null=True,
+        blank=True,
+        help_text='Только для sale_unit=pack',
+    )
+
     is_active = models.BooleanField("Активно", default=True)
     created_at = models.DateTimeField("Создано", auto_now_add=True)
     updated_at = models.DateTimeField("Обновлено", auto_now=True)
@@ -107,7 +124,7 @@ class MealSet(models.Model):
         validators=[MinValueValidator(1)],
     )
     servings_per_day = models.PositiveSmallIntegerField(
-        "порций в день",
+        "Порций в день",
         default=1,
         validators=[MinValueValidator(1)],
     )
@@ -135,14 +152,15 @@ class MealSet(models.Model):
         ordering = ("name",)
         indexes = [
             models.Index(fields=["set_type", "is_active"]),
-            models.Index(fields=["cached_price"]),
-            models.Index(fields=["cached_calories"]),
         ] 
 
     def __str__(self) -> str:
         return self.name
 
     def recalculate_totals(self) -> None:
+    # """Пересчитывает кэш стоимости и калорийности по составу"""
+    # """Формула: Σ(price × quantity) × servings_per_day."""
+    
         totals = self.items.aggregate(
             total_price=Sum(F("dish__price") * F("quantity")),
             total_calories=Sum(F("dish__calories") * F("quantity")),

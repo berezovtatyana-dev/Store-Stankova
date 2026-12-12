@@ -15,7 +15,7 @@ class CategorySerializer(serializers.ModelSerializer):
 class DishSerializer(serializers.ModelSerializer):
     category = CategorySerializer(read_only=True)
     category_id = serializers.PrimaryKeyRelatedField(
-        queryset=Category.object.filter(is_active=True),
+        queryset=Category.objects.filter(is_active=True),
         source='category',
         write_only=True,
     )
@@ -33,7 +33,7 @@ class DishSerializer(serializers.ModelSerializer):
 class MealSetItemSerializer(serializers.ModelSerializer):
     dish = DishSerializer(read_only=True)
     dish_id = serializers.PrimaryKeyRelatedField(
-        queryset=Dish.object.filter(is_active=True),
+        queryset=Dish.objects.filter(is_active=True),
         source='dish',
         write_only=True,
     )
@@ -95,19 +95,19 @@ class CustomMealSetSerializer(serializers.Serializer):
                         .first()
                     )
                     if min_empiry and min_empiry < timezone.now() + timedelta(days=duration_days):
-                        raise serializers.ValidationError(f'Блюдо "{dish.name}" (готовое) имеет срок годности 'f'меньше срока комплекта ({duration_days} дн.)')
+                        raise serializers.ValidationError(f"Блюдо '{dish.name}' (готовое) имеет срок годности "f"меньше срока комплекта ({duration_days} дн.)")
         
         if attrs.get('budget') is not None:
             total = sum(
                 item['dish'].price * item['quantity'] for item in items
             ) * attrs['servings_per_day']
             if total > attrs['budget']:
-                raise serializers.ValidationError(f'Стоимость комплекта {total}₽ превышает бюджет {attrs['budget']}₽')
+                raise serializers.ValidationError(f"Стоимость комплекта {total}₽ превышает бюджет {attrs['budget']}₽")
         
         if attrs.get('max_calories') is not None:
             total_cal = sum(item['dish'].calories * item['quantity'] for item in items) * attrs['servings_per_day']
             if total_cal > attrs['max_calories']:
-                raise serializers.ValidationError(f'Калорийность {total_cal} ккал превышает норму {attrs['max_calories']} ккал')
+                raise serializers.ValidationError(f"Калорийность {total_cal} ккал превышает норму {attrs['max_calories']} ккал")
         return attrs
 
     @transaction.atomic
@@ -139,7 +139,7 @@ class AutoBuildSerializer(serializers.Serializer):
     def build(self):
         budget = self.validated_data.get('budget')
         target_cal = self.validated_data.get('target_calories')
-        meals_count = self.validated_data['meals_count']
+        meals_count = self.validated_data.get['meals_count']
 
         dishes = list(
             Dish.objects.filter(is_active=True).select_related('category').order_by('-calories')
