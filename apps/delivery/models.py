@@ -34,11 +34,11 @@ class DeliveryZone(models.Model):
         ]
         constraints = [
             models.CheckConstraint(
-                check=models.Q(delivery_cost__gte=0),
+                condition=models.Q(delivery_cost__gte=0),
                 name='zone_delivery_cost_non_negative',
             ),
             models.CheckConstraint(
-                check=models.Q(min_order_amount__gte=0),
+                condition=models.Q(min_order_amount__gte=0),
                 name='zone_min_order_non_negative',
             ),
         ]
@@ -80,15 +80,15 @@ class DeliverySlot(models.Model):
 # нельзя забронировать больше, чем capacity.
         constraints = [
             models.CheckConstraint(
-                check=models.Q(booked_count__lte=models.F('capacity')),
+                condition=models.Q(booked_count__lte=models.F('capacity')),
                 name='slot_booked_lte_capacity',
             ),
             models.CheckConstraint(
-                check=models.Q(end_time__gt=models.F('start_time')),
+                condition=models.Q(end_time__gt=models.F('start_time')),
                 name='slot_end_after_start',
             ),
             models.CheckConstraint(
-                check=models.Q(capacity__gt=0),
+                condition=models.Q(capacity__gt=0),
                 name='slot_capacity_positive',
             ),
             
@@ -137,11 +137,11 @@ class Batch(models.Model):
         ]
         constraints = [
             models.CheckConstraint(
-                check=models.Q(expires_at__gt=models.F('produced_at')),
+                condition=models.Q(expires_at__gt=models.F('produced_at')),
                 name='batch_expires_after_produced',
             ),
             models.CheckConstraint(
-                check=models.Q(quantity__gte=0),
+                condition=models.Q(quantity__gte=0),
                 name='batch_quantity_non_negative',
             ),
         ]

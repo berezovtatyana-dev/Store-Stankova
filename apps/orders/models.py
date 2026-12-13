@@ -30,7 +30,7 @@ class Cart(models.Model):
         verbose_name_plural = 'Корзины'
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(user__isnull=False, session_key__isnull=True)
                     | models.Q(user__isnull=True, session_key__isnull=False)
                 ),
@@ -92,13 +92,13 @@ class CartItem(models.Model):
         ordering = ('added_at',)
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(dish__isnull=False, meal_set__isnull=True) | models.Q(dish__isnull=True, meal_set__isnull=False)
                 ),
                 name='cartitem_exactly_one_product',
             ),
             models.CheckConstraint(
-                check=models.Q(quantity__gt=0),
+                condition=models.Q(quantity__gt=0),
                 name='cartitem_quantity_positive',
             ),
         ]
@@ -189,7 +189,7 @@ class Order(models.Model):
         ]
         constraints = [
             models.CheckConstraint(
-                check=models.Q(total_price__gte=0),
+                condition=models.Q(total_price__gte=0),
                 name='order_total_price_non_negative',
             ),
         ]
@@ -266,13 +266,13 @@ class OrderItem(models.Model):
         ordering = ('id',)
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(dish__isnull=False, meal_set__isnull=True) | models.Q(dish__isnull=True, meal_set__isnull=False)
                 ),
                 name='orderitem_exactly_one_product',
             ),
             models.CheckConstraint(
-                check=models.Q(quantity__gt=0),
+                condition=models.Q(quantity__gt=0),
                 name='orderitem_quantity_positive',
             ),
         ]

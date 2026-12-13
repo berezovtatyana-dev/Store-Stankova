@@ -90,11 +90,11 @@ class Dish(models.Model):
         ]
         constraints = [
             models.CheckConstraint(
-                check=models.Q(price__gt=0),
+                condition=models.Q(price__gt=0),
                 name="dish_price_positive",
             ),
             models.CheckConstraint(
-                check=models.Q(calories__gt=0),
+                condition=models.Q(calories__gt=0),
                 name="dish_calories_positive",
             ),
         ]
@@ -207,7 +207,7 @@ class MealSetItem(models.Model):
                 name="uniq_mealsetitem_set_dish_day",
             ),
             models.CheckConstraint(
-                check=models.Q(quantity__gt=0),
+                condition=models.Q(quantity__gt=0),
                 name="mealsetitem_quantity_positive",
             ),
         ]
